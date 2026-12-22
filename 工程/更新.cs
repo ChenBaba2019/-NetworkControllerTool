@@ -9,8 +9,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Threading.Tasks;
 
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
 
 static class Updates
 {
@@ -97,7 +97,7 @@ partial class PanelApp
         var button=Get<Button>("Update");
         if(!button.IsEnabled || exiting) { return; }
         button.IsEnabled=false;
-        button.Content="检查中…";
+        Get<TextBlock>("UpdateLabel").Text="检查中…";
         try
         {
             byte[] file=await Task.Run(()=>Updates.CheckOnline());
@@ -122,7 +122,7 @@ partial class PanelApp
         }
         finally
         {
-            button.Content="检查更新";
+            Get<TextBlock>("UpdateLabel").Text="检查更新";
             button.IsEnabled=true;
         }
     }

@@ -19,7 +19,7 @@ partial class PanelApp
 {
     Window window;
     T Get<T>(string name) where T:class { return (T)window.FindName(name); }
-    ComboBox Processes { get { return Get<ComboBox>("Processes"); } }
+
     bool Single { get { return Get<RadioButton>("Single").IsChecked==true; } }
     Engine engine;
     Process target;
@@ -51,7 +51,10 @@ partial class PanelApp
                 if(testing)
                 {
                     app.Test(Path.GetDirectoryName(report));
-                    File.WriteAllText(report,"通过：主题保存和切换、断网状态关闭消息、版本显示、窗口多尺寸图标、界面渲染、输入检查、过滤器编译、IPv4 双向连接、IPv6 监听、双栈 UDP 归属、延迟队列、重复、断网与恢复、丢包。未加载驱动。");
+#if TEST
+                    TestFrame();
+#endif
+                    File.WriteAllText(report,"通过：进程点击展开、输入检索、回车、重复单击和切换同名进程、空白点击收起、原生圆角、无边框窗口最大化工作区、还原、最小化和关闭、主题保存和切换、断网状态关闭消息、版本显示、窗口多尺寸图标、界面渲染、输入检查、过滤器编译、IPv4 双向连接、IPv6 监听、双栈 UDP 归属、延迟队列、重复、断网与恢复、丢包。未加载驱动。");
                     return 0;
                 }
                 new Application().Run(app.window);
@@ -79,11 +82,12 @@ partial class PanelApp
             window.Icon=BitmapFrame.Create(icon,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
         }
         Get<Image>("Brand").Source=((BitmapFrame)window.Icon).Decoder.Frames.OrderByDescending(f=>f.PixelWidth).First();
+        InitWindowFrame();
         InitTheme();
         window.Title="网络控制工具  v"+Updates.Current;
         Get<TextBlock>("Version").Text="v"+Updates.Current;
         Get<Button>("Update").Click+=CheckUpdate;
-        Get<Button>("Refresh").Click+=delegate { Reload(); };
+        InitSearch();
         Get<RadioButton>("Single").Checked+=delegate { Scope(); };
         Get<RadioButton>("All").Checked+=delegate { Scope(); };
         Get<Button>("Clear").Click+=delegate { for(int i=0;i<8;i++) { Get<CheckBox>("Use"+i).IsChecked=false; } };
@@ -109,24 +113,10 @@ partial class PanelApp
         Scope();
         Display();
     }
-    void Reload()
-    {
-        string old=Processes.Text;
-        Processes.Items.Clear();
-        int self=Process.GetCurrentProcess().Id;
-        Processes.Text="";
-        foreach(var p in Process.GetProcesses().OrderBy(p=>p.ProcessName,StringComparer.OrdinalIgnoreCase))
-        {
-            using(p)
-            {
-                if(p.Id>4 && p.Id!=self) { Processes.Items.Add(p.ProcessName+"  ·  "+p.Id); }
-            }
-        }
-        if(Processes.Items.Contains(old)) { Processes.SelectedItem=old; }
-    }
     void Scope()
     {
-        Processes.IsEnabled=Single;
+        Get<Border>("SearchField").IsEnabled=Single;
+        HideResults();
         Get<Button>("Refresh").IsEnabled=Single;
         Get<TextBlock>("Hint").Text=Single?"选择进程或输入进程编号。仅控制该进程可识别的网络连接，不含子进程和本机回环。":"整机模式影响所有程序，可能中断远程桌面。断网时无需勾选弱网设置。";
     }
@@ -147,7 +137,7 @@ partial class PanelApp
         if(Single)
         {
             string text=Processes.Text.Trim();
-            if(Processes.SelectedIndex>=0 && text==Processes.SelectedItem.ToString()) { text=text.Split('·').Last().Trim(); }
+            if(chosen!=null) { text=chosen.Id.ToString(); }
             bool ok=int.TryParse(text,out r.Pid);
             if(!ok || r.Pid<=4 || r.Pid==Process.GetCurrentProcess().Id) { throw new Exception("请从列表选择目标进程，或输入有效的进程编号。"); }
         }
@@ -170,7 +160,7 @@ partial class PanelApp
             {
                 target=Process.GetProcessById(rules.Pid);
                 label=target.ProcessName+"（"+rules.Pid+"）";
-                if(target.HasExited || (Processes.SelectedIndex>=0 && Processes.Text!=target.ProcessName+"  ·  "+rules.Pid))
+                if(target.HasExited || (chosen!=null && chosen.Name!=target.ProcessName))
                 { throw new Exception("目标进程已变化，请刷新列表。"); }
             }
             if(rules.Pid==0 || rules.Corrupt>0)
@@ -201,7 +191,9 @@ partial class PanelApp
         Get<Button>("Start").IsEnabled=!active;
         Get<Button>("Stop").IsEnabled=active;
         var button=Get<Button>("Cut");
-        button.Content=cut?(weak?"恢复弱网模拟":"恢复联网"):"立即断网";
+        Get<TextBlock>("CutLabel").Text=cut?(weak?"恢复弱网模拟":"恢复联网"):"立即断网";
+        System.Windows.Automation.AutomationProperties.SetName(button,Get<TextBlock>("CutLabel").Text);
+        Get<System.Windows.Shapes.Path>("CutGlyph").Data=Geometry.Parse(cut?"M2 9 Q12 0 22 9 M6 13 Q12 8 18 13 M11 18 L12 19 13 18":"M3 3 L21 21 M2 9 Q4 7 6 7 M10 5 Q16 4 22 9 M6 13 Q9 10 12 11 M11 18 L12 19 13 18");
         button.Background=new SolidColorBrush(cut?Color.FromRgb(12,127,104):Color.FromRgb(195,60,78));
         Get<TextBlock>("State").Text=cut?"模拟断网中":active?"弱网模拟中":"未启用控制";
         Get<System.Windows.Shapes.Ellipse>("Dot").Fill=cut?Brushes.Salmon:active?Brushes.Gold:Brushes.Turquoise;
@@ -230,21 +222,150 @@ partial class PanelApp
     static void Check(bool ok,string message) { if(!ok) { throw new Exception(message); } }
     [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr hwnd,uint message,IntPtr w,IntPtr l);
-    void RenderTheme(string folder,string file)
+    void RenderTheme(string folder,string file,int width=920,int height=723)
     {
         var content=(FrameworkElement)window.Content;
-        content.Measure(new Size(920,723));
-        content.Arrange(new Rect(0,0,920,723));
+        FitLayout(width,height);
+        content.Measure(new Size(width,height));
+        content.Arrange(new Rect(0,0,width,height));
         content.UpdateLayout();
+        Check(Get<StackPanel>("Options").DesiredSize.Height<=Get<Grid>("Body").ActualHeight,"完整布局 "+file);
+        var mask=Get<Grid>("SettingsLayer");
+        if(mask.Visibility==Visibility.Visible)
+        {
+            var origin=mask.TranslatePoint(new Point(0,0),content);
+            Check(origin.X==0 && origin.Y==0 && mask.ActualWidth==width && mask.ActualHeight==height,"遮罩应覆盖整个客户区");
+        }
         var backdrop=new DrawingVisual();
-        using(var dc=backdrop.RenderOpen()) { dc.DrawRectangle(window.Background,null,new Rect(0,0,920,723)); }
-        var bitmap=new RenderTargetBitmap(920,723,96,96,PixelFormats.Pbgra32);
+        using(var dc=backdrop.RenderOpen()) { dc.DrawRectangle(window.Background,null,new Rect(0,0,width,height)); }
+        var bitmap=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32);
         bitmap.Render(backdrop);
         bitmap.Render(content);
         var encoder=new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using(var output=File.Create(Path.Combine(folder,file))) { encoder.Save(output); }
     }
+    // 只在测试进程中创建不可见的原生窗口，验证窗口状态和工作区，不改变网络。
+#if TEST
+    [DllImport("user32.dll")] static extern int GetWindowRgn(IntPtr hwnd,IntPtr region);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int left,int top,int right,int bottom);
+    [DllImport("gdi32.dll")] static extern bool PtInRegion(IntPtr region,int x,int y);
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr obj);
+    static void CheckCorners(IntPtr hwnd)
+    {
+        IntPtr region=CreateRectRgn(0,0,1,1);
+        try
+        {
+            int kind=GetWindowRgn(hwnd,region);
+            Check(kind>1 && !PtInRegion(region,0,0) && PtInRegion(region,10,10),"窗口原生小圆角 "+kind);
+        }
+        finally { DeleteObject(region); }
+    }
+    void CheckPicker()
+    {
+        processList.Clear();
+        processList.Add(new Entry{Name="Unity Hub",Id=1300});
+        processList.Add(new Entry{Name="Unity",Id=1200});
+        processList.Add(new Entry{Name="Unity",Id=1100});
+        processList.Add(new Entry{Name="Other",Id=1400});
+        var openClick=new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,0,System.Windows.Input.MouseButton.Left);
+        openClick.RoutedEvent=System.Windows.Input.Mouse.PreviewMouseDownEvent;
+        Processes.RaiseEvent(openClick);
+        Check(Results.IsVisible,"点击展开");
+        Processes.Text="u";
+        Processes.Text="uNiTy";
+        window.UpdateLayout();
+        Check(Results.IsVisible && Matches.Items.Count==3 && Matches.SelectedIndex==0,"输入实时过滤 "+window.IsLoaded);
+        Processes.Text="Unity";
+        window.UpdateLayout();
+        RenderTheme(AppDomain.CurrentDomain.BaseDirectory,"进程搜索.png",(int)window.ActualWidth,(int)window.ActualHeight);
+        var field=Get<Border>("SearchField");
+        var host=Get<Grid>("ClientArea");
+        var bottom=field.TranslatePoint(new Point(0,field.ActualHeight),host);
+        var top=Results.TranslatePoint(new Point(),host);
+        Check(top.Y>=bottom.Y && Math.Abs(top.X-bottom.X)<2,"候选列表位置");
+        var keyboard=System.Windows.Input.Keyboard.PrimaryDevice;
+        var source=PresentationSource.FromVisual(window);
+        var enter=new System.Windows.Input.KeyEventArgs(keyboard,source,0,System.Windows.Input.Key.Enter);
+        enter.RoutedEvent=System.Windows.Input.Keyboard.PreviewKeyDownEvent;
+        Processes.RaiseEvent(enter);
+        Check(enter.Handled && !Results.IsVisible && Settings(false).Pid==1100,"回车确认首项");
+        foreach(int index in new[]{0,1,0})
+        {
+            OpenResults();
+            window.UpdateLayout();
+            var row=(ListBoxItem)Matches.ItemContainerGenerator.ContainerFromIndex(index);
+            Check(row!=null && row.ActualHeight>0,"候选行可见");
+            var click=new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,0,System.Windows.Input.MouseButton.Left);
+            click.RoutedEvent=System.Windows.Input.Mouse.PreviewMouseDownEvent;
+            // 从具体行派发事件，走与外部点击收起逻辑相同的路由。
+            row.RaiseEvent(click);
+            Check(click.Handled && !Results.IsVisible && Settings(false).Pid==1100+index*100,"单击候选行 "+index);
+        }
+        OpenResults();
+        Processes.Text="1200";
+        Check(chosen==null && Matches.Items.Count==1 && Settings(false).Pid==1200,"按编号检索");
+        Processes.Text="无匹配测试";
+        Check(Matches.Items.Count==0 && Matches.SelectedIndex<0,"清空过期结果");
+        Processes.Clear();
+        Check(Matches.Items.Count==4,"清空检索");
+        var outside=new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice,0,System.Windows.Input.MouseButton.Left);
+        outside.RoutedEvent=System.Windows.Input.Mouse.PreviewMouseDownEvent;
+        Get<Grid>("StatusBand").RaiseEvent(outside);
+        Check(!Results.IsVisible,"点击空白区域收起");
+    }
+
+    static void TestFrame()
+    {
+        var panel=new PanelApp();
+        panel.Init();
+        var form=panel.window;
+        form.ShowActivated=false;
+        form.ShowInTaskbar=false;
+        form.Opacity=0;
+        form.Show();
+        form.UpdateLayout();
+        Check(form.WindowStyle==WindowStyle.None,"系统框仍可见");
+        var maximize=panel.Get<Button>("Maximize");
+        var minimize=panel.Get<Button>("Minimize");
+        var close=panel.Get<Button>("CloseWindow");
+        // 验证原生命中区域，避免按钮被标题栏拖动逻辑吞掉。
+        var handle=new System.Windows.Interop.WindowInteropHelper(form).Handle;
+        CheckCorners(handle);
+        panel.CheckPicker();
+        foreach(string name in new[]{"Minimize","Maximize","CloseWindow","Settings","Update"})
+        {
+            var control=panel.Get<Button>(name);
+            Point point=control.PointToScreen(new Point(control.ActualWidth/2,control.ActualHeight/2));
+            var packed=new IntPtr(((int)point.Y<<16)|((int)point.X&65535));
+            var hit=SendMessage(handle,0x84,IntPtr.Zero,packed);
+            Check(hit.ToInt32()==1,"顶栏按钮命中 "+name+" "+hit);
+        }
+        var headerPoint=form.PointToScreen(new Point(320,30));
+        var titleHit=SendMessage(handle,0x84,IntPtr.Zero,new IntPtr(((int)headerPoint.Y<<16)|((int)headerPoint.X&65535)));
+        Check(titleHit.ToInt32()==2,"标题栏拖动区域 "+titleHit);
+        maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        form.UpdateLayout();
+        Check(form.WindowState==WindowState.Maximized && (string)maximize.ToolTip=="还原","最大化");
+        var hwnd=new System.Windows.Interop.WindowInteropHelper(form).Handle;
+        var info=new MonitorInfo { Size=Marshal.SizeOf(typeof(MonitorInfo)) };
+        bool found=GetMonitorInfo(MonitorFromWindow(hwnd,2),ref info);
+        var client=panel.Get<Grid>("ClientArea");
+        var start=client.PointToScreen(new Point());
+        var end=client.PointToScreen(new Point(client.ActualWidth,client.ActualHeight));
+        Check(found && Math.Abs(start.X-info.Work.Left)<=2 && Math.Abs(start.Y-info.Work.Top)<=2 &&
+            Math.Abs(end.X-info.Work.Right)<=2 && Math.Abs(end.Y-info.Work.Bottom)<=2,
+            "最大化区域 "+start+" - "+end+"，目标 "+info.Work.Left+","+info.Work.Top+" - "+info.Work.Right+","+info.Work.Bottom);
+        maximize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(form.WindowState==WindowState.Normal && (string)maximize.ToolTip=="最大化","还原");
+        minimize.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(form.WindowState==WindowState.Minimized,"最小化");
+        form.WindowState=WindowState.Normal;
+        panel.engine=new Engine(new Rules{Pid=Process.GetCurrentProcess().Id},true);
+        close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(panel.exiting && panel.engine==null && !form.IsVisible,"自定义关闭");
+    }
+#endif
     void Test(string folder)
     {
         var frame=window.Icon as BitmapFrame;
@@ -252,9 +373,9 @@ partial class PanelApp
         Get<RadioButton>("LightTheme").IsChecked=true;
         Check(ReadTheme(themePath)==Theme.LightTheme,"浅色保存");
         RenderTheme(folder,"界面.png");
-        Check(Get<ScrollViewer>("Body").ScrollableHeight==0,"默认尺寸应当完整显示");
-        var picker=Get<ComboBox>("Processes");
-        var entry=(TextBox)picker.Template.FindName("PART_EditableTextBox",picker);
+        Check(Get<StackPanel>("Options").DesiredSize.Height<=Get<Grid>("Body").ActualHeight,"默认尺寸应当完整显示");
+        var picker=Processes;
+        var entry=picker;
         Check(entry!=null && entry.Visibility==Visibility.Visible,"目标输入框");
         int samplePid=Process.GetCurrentProcess().Id+1;
         entry.Text=samplePid.ToString();
@@ -270,8 +391,13 @@ partial class PanelApp
         ApplyTheme(false);
         Check(window.Background==window.Resources["Canvas"] && ((SolidColorBrush)window.Background).Color.R==13,"固定深色");
         RenderTheme(folder,"深色.png");
+        RenderTheme(folder,"紧凑.png",780,535);
         ShowSettings(true);
+        RenderTheme(folder,"深色设置.png");
+        Get<RadioButton>("LightTheme").IsChecked=true;
         RenderTheme(folder,"设置.png");
+        RenderTheme(folder,"小窗设置.png",780,535);
+        RenderTheme(folder,"宽屏设置.png",1450,875);
         ShowSettings(false);
         Check(Get<CheckBox>("Use0").IsChecked==true,"保留参数");
         Get<RadioButton>("SystemTheme").IsChecked=true;

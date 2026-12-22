@@ -60,6 +60,7 @@ partial class PanelApp
         Paint("Accent","#1659CA","#83B6FF",dark);
         Paint("Tint","#EAF2FF","#203755",dark);
         Paint("Track","#EBF0F7","#0D1522",dark);
+        Paint("ScrollIdle","#89ACDF","#5076AE",dark);
         Paint("Rail","#A3B1C4","#536783",dark);
         Paint("Action","#1861D7","#2465D6",dark);
         if(source!=null)
@@ -112,8 +113,38 @@ partial class PanelApp
         }
         Get<TextBlock>("Count").Text=count==0?"可同时启用多项":"已启用 "+count+" 项";
     }
+    void FitLayout(double width,double height)
+    {
+        // 小屏先减少留白，保留字号。低于最小可读布局时才交给 Viewbox 整体缩放。
+        if(width<=0 || height<=0) { return; }
+        bool compact=height<715 || width<880;
+        height=Math.Max(1,height-61);
+        double baseHeight=compact?546:662;
+        double baseWidth=compact?815:920;
+        double scale=Math.Min(1,Math.Min(width/baseWidth,height/baseHeight));
+        var root=Get<Grid>("CanvasRoot");
+        root.Width=Math.Min(1320,width/scale);
+        root.Height=compact?Math.Max(baseHeight,Math.Min(height/scale,651)):662;
+        Get<Grid>("Gutter").Margin=compact?new Thickness(14,0,14,10):new Thickness(22,0,22,18);
+        Get<Grid>("StatusBand").Height=compact?72:94;
+        var range=Get<Border>("ScopeBox");
+        range.Padding=compact?new Thickness(14,8,14,8):new Thickness(18,14,18,14);
+        range.Margin=new Thickness(0,0,0,compact?8:14);
+        foreach(FrameworkElement row in Get<System.Windows.Controls.Primitives.UniformGrid>("Rows").Children)
+        {
+            row.Height=compact?Math.Min(63,49+Math.Floor((root.Height-baseHeight)/4)):63;
+        }
+    }
+
     void InitTheme()
     {
+        // 先按工作区限制初始大小。小窗口完整缩放，宽屏把额外空间分配给两列。
+        window.Height=Math.Min(window.Height,SystemParameters.WorkArea.Height);
+        window.Width=Math.Min(window.Width,SystemParameters.WorkArea.Width);
+        window.SizeChanged+=delegate {
+            var client=(FrameworkElement)window.Content;
+            FitLayout(client.ActualWidth,client.ActualHeight);
+        };
         selectedTheme=ReadTheme(themePath);
         Get<RadioButton>(selectedTheme.ToString()).IsChecked=true;
         foreach(Theme theme in Enum.GetValues(typeof(Theme)))

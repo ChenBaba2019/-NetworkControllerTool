@@ -12,13 +12,19 @@ foreach($n in $sizes){
     $g=$visual.RenderOpen()
     $scale=$n/32.0
     $g.PushTransform([Windows.Media.ScaleTransform]::new($scale,$scale))
-    $blue=[Windows.Media.LinearGradientBrush]::new([Windows.Media.ColorConverter]::ConvertFromString('#159AFE'),[Windows.Media.ColorConverter]::ConvertFromString('#1045C8'),90.0)
-    $g.DrawRoundedRectangle($blue,$null,[Windows.Rect]::new(0,0,32,32),7,7)
-    $pen=[Windows.Media.Pen]::new([Windows.Media.Brushes]::White,3.3)
+    # 用折线连接两个端点。小尺寸加粗连线，保留任务栏上的识别度。
+    $blue=[Windows.Media.LinearGradientBrush]::new([Windows.Media.ColorConverter]::ConvertFromString('#168DFA'),[Windows.Media.ColorConverter]::ConvertFromString('#1636AB'),58.0)
+    $blue.GradientStops.Add([Windows.Media.GradientStop]::new([Windows.Media.ColorConverter]::ConvertFromString('#235CE3'),0.58))
+    $g.DrawRoundedRectangle($blue,$null,[Windows.Rect]::new(0,0,32,32),8,8)
+    $mint=[Windows.Media.SolidColorBrush]::new([Windows.Media.ColorConverter]::ConvertFromString('#54FAD6'))
+    $weight=3.6
+    if($n -le 24){ $weight=4 }
+    $pen=[Windows.Media.Pen]::new([Windows.Media.Brushes]::White,$weight)
     $pen.StartLineCap=$pen.EndLineCap='Round'
-    $g.DrawGeometry($null,$pen,[Windows.Media.Geometry]::Parse('M 5,12 Q 16,2 27,12 M 9,17 Q 16,10.5 23,17'))
-    $yellow=[Windows.Media.SolidColorBrush]::new([Windows.Media.ColorConverter]::ConvertFromString('#FFDF46'))
-    $g.DrawEllipse($yellow,$null,[Windows.Point]::new(16,23),3.6,3.6)
+    $pen.LineJoin='Round'
+    $g.DrawGeometry($null,$pen,[Windows.Media.Geometry]::Parse('M 8,22 V9 Q8,6 10,9 L22,23 Q24,26 24,23 V10'))
+    $g.DrawEllipse($mint,$null,[Windows.Point]::new(8,24),3.6,3.6)
+    $g.DrawEllipse($mint,$null,[Windows.Point]::new(24,8),3.6,3.6)
     $g.Pop()
     $g.Close()
     $bmp=[Windows.Media.Imaging.RenderTargetBitmap]::new($n,$n,96,96,[Windows.Media.PixelFormats]::Pbgra32)
