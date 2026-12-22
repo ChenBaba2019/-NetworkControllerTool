@@ -51,7 +51,7 @@ partial class PanelApp
                 if(testing)
                 {
                     app.Test(Path.GetDirectoryName(report));
-                    File.WriteAllText(report,"通过：断网状态关闭消息、版本显示、窗口多尺寸图标、界面渲染、输入检查、过滤器编译、IPv4 双向连接、IPv6 监听、双栈 UDP 归属、延迟队列、重复、断网与恢复、丢包。未加载驱动。");
+                    File.WriteAllText(report,"通过：主题保存和切换、断网状态关闭消息、版本显示、窗口多尺寸图标、界面渲染、输入检查、过滤器编译、IPv4 双向连接、IPv6 监听、双栈 UDP 归属、延迟队列、重复、断网与恢复、丢包。未加载驱动。");
                     return 0;
                 }
                 new Application().Run(app.window);
@@ -78,6 +78,8 @@ partial class PanelApp
         {
             window.Icon=BitmapFrame.Create(icon,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad);
         }
+        Get<Image>("Brand").Source=((BitmapFrame)window.Icon).Decoder.Frames.OrderByDescending(f=>f.PixelWidth).First();
+        InitTheme();
         window.Title="网络控制工具  v"+Updates.Current;
         Get<TextBlock>("Version").Text="v"+Updates.Current;
         Get<Button>("Update").Click+=CheckUpdate;
@@ -228,22 +230,56 @@ partial class PanelApp
     static void Check(bool ok,string message) { if(!ok) { throw new Exception(message); } }
     [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr hwnd,uint message,IntPtr w,IntPtr l);
-    void Test(string folder)
+    void RenderTheme(string folder,string file)
     {
-        var frame=window.Icon as BitmapFrame;
-        Check(frame!=null && frame.Decoder.Frames.Count==10,"窗口多尺寸图标");
         var content=(FrameworkElement)window.Content;
-        content.Measure(new Size(830,688));
-        content.Arrange(new Rect(0,0,830,688));
+        content.Measure(new Size(920,723));
+        content.Arrange(new Rect(0,0,920,723));
         content.UpdateLayout();
         var backdrop=new DrawingVisual();
-        using(var dc=backdrop.RenderOpen()) { dc.DrawRectangle(window.Background,null,new Rect(0,0,830,688)); }
-        var bitmap=new RenderTargetBitmap(830,688,96,96,PixelFormats.Pbgra32);
+        using(var dc=backdrop.RenderOpen()) { dc.DrawRectangle(window.Background,null,new Rect(0,0,920,723)); }
+        var bitmap=new RenderTargetBitmap(920,723,96,96,PixelFormats.Pbgra32);
         bitmap.Render(backdrop);
         bitmap.Render(content);
         var encoder=new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        using(var output=File.Create(Path.Combine(folder,"界面.png"))) { encoder.Save(output); }
+        using(var output=File.Create(Path.Combine(folder,file))) { encoder.Save(output); }
+    }
+    void Test(string folder)
+    {
+        var frame=window.Icon as BitmapFrame;
+        Check(frame!=null && frame.Decoder.Frames.Count==10,"窗口多尺寸图标");
+        Get<RadioButton>("LightTheme").IsChecked=true;
+        Check(ReadTheme(themePath)==Theme.LightTheme,"浅色保存");
+        RenderTheme(folder,"界面.png");
+        Check(Get<ScrollViewer>("Body").ScrollableHeight==0,"默认尺寸应当完整显示");
+        var picker=Get<ComboBox>("Processes");
+        var entry=(TextBox)picker.Template.FindName("PART_EditableTextBox",picker);
+        Check(entry!=null && entry.Visibility==Visibility.Visible,"目标输入框");
+        int samplePid=Process.GetCurrentProcess().Id+1;
+        entry.Text=samplePid.ToString();
+        Check(picker.Text==entry.Text && Settings(false).Pid==samplePid,"进程编号输入");
+
+        Get<ComboBox>("Direction").SelectedIndex=2;
+        Check(Settings(false).Direction==2,"收发方向");
+        Get<ComboBox>("Direction").SelectedIndex=0;
+        picker.Text="";
+        Get<CheckBox>("Use0").IsChecked=true;
+        Get<RadioButton>("DarkTheme").IsChecked=true;
+        Check(ReadTheme(themePath)==Theme.DarkTheme,"深色保存");
+        ApplyTheme(false);
+        Check(window.Background==window.Resources["Canvas"] && ((SolidColorBrush)window.Background).Color.R==13,"固定深色");
+        RenderTheme(folder,"深色.png");
+        ShowSettings(true);
+        RenderTheme(folder,"设置.png");
+        ShowSettings(false);
+        Check(Get<CheckBox>("Use0").IsChecked==true,"保留参数");
+        Get<RadioButton>("SystemTheme").IsChecked=true;
+        Check(ReadTheme(themePath)==Theme.SystemTheme,"跟随系统保存");
+        ApplyTheme(true);
+        Check(((SolidColorBrush)window.Background).Color.R==13,"系统深色");
+        ApplyTheme(false);
+        Check(((SolidColorBrush)window.Background).Color.R==242,"系统浅色");
         bool rejected=false;
         try { Settings(false); } catch { rejected=true; }
         Check(rejected,"未选择目标");
