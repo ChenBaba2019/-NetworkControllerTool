@@ -14,13 +14,13 @@ foreach($source in @("$lib\x64\WinDivert.dll","$lib\x64\WinDivert64.sys","$lib\L
     if((Test-Path $dest) -and (Get-FileHash $dest).Hash -eq (Get-FileHash $source).Hash){ continue }
     Copy-Item $source $out
 }
-& "$fx\csc.exe" /nologo /define:TEST /platform:x64 /target:winexe /optimize+ /codepage:65001 /resource:工程\界面.xaml,UI /win32icon:工程\网络.ico /resource:工程\网络.ico,AppIcon /resource:工程\更新公钥.xml,UpdateKey "/out:验证\离线测试.exe" "/lib:$fx\WPF" /r:WindowsBase.dll,PresentationFramework.dll,PresentationCore.dll,System.Xaml.dll 工程\*.cs
+& "$fx\csc.exe" /nologo /define:TEST /platform:x64 /target:winexe /optimize+ /codepage:65001 /resource:工程\界面.xaml,UI /resource:工程\更新公告.txt,ReleaseNotes /win32icon:工程\网络.ico /resource:工程\网络.ico,AppIcon /resource:工程\更新公钥.xml,UpdateKey "/out:验证\离线测试.exe" "/lib:$fx\WPF" /r:WindowsBase.dll,PresentationFramework.dll,PresentationCore.dll,System.Xaml.dll 工程\*.cs
 if ($LASTEXITCODE) {throw '编译失败'}
 Copy-Item "$lib\x64\WinDivert.dll","$lib\x64\WinDivert64.sys" 验证
 $test = Start-Process "验证\离线测试.exe" -ArgumentList '--test' -PassThru -Wait -WindowStyle Hidden
 Get-Content 验证\结果.txt -Encoding UTF8
 if ($test.ExitCode) {throw '验证失败'}
-& "$fx\csc.exe" /nologo /win32manifest:工程\管理员.manifest /platform:x64 /target:winexe /optimize+ /codepage:65001 /resource:工程\界面.xaml,UI /win32icon:工程\网络.ico /resource:工程\网络.ico,AppIcon /resource:工程\更新公钥.xml,UpdateKey "/out:$out\网络控制工具.exe" "/lib:$fx\WPF" /r:WindowsBase.dll,PresentationFramework.dll,PresentationCore.dll,System.Xaml.dll 工程\*.cs
+& "$fx\csc.exe" /nologo /win32manifest:工程\管理员.manifest /platform:x64 /target:winexe /optimize+ /codepage:65001 /resource:工程\界面.xaml,UI /resource:工程\更新公告.txt,ReleaseNotes /win32icon:工程\网络.ico /resource:工程\网络.ico,AppIcon /resource:工程\更新公钥.xml,UpdateKey "/out:$out\网络控制工具.exe" "/lib:$fx\WPF" /r:WindowsBase.dll,PresentationFramework.dll,PresentationCore.dll,System.Xaml.dll 工程\*.cs
 if ($LASTEXITCODE) {throw "发布编译失败"}
 # 运行目录可能有旧版备份，压缩包仅收录当前发布文件。
 $bundle='临时\打包\网络控制工具'

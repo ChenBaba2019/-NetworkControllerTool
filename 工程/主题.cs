@@ -10,7 +10,93 @@ using Microsoft.Win32;
 
 partial class PanelApp
 {
-    enum Theme { SystemTheme, LightTheme, DarkTheme }
+    // 界面主题对应设置中的同名单选按钮。
+    enum Theme
+    {
+        // 读取 Windows 应用颜色。
+        SystemTheme,
+        // 固定浅色。
+        LightTheme,
+        // 固定深色。
+        DarkTheme,
+        // 新年夜景，所有动画跟随主题动效开关。
+        NewYearTheme
+    }
+    ThemeMotion motion;
+    GoldenSky sky;
+    FestivalCrackers firecrackers;
+    Brush regularSky;
+    CheckBox MotionSwitch { get { return Get<CheckBox>("ShowMotion"); } }
+
+    void StyleFestival(bool festive)
+    {
+        var strip=Get<Border>("StatusPanel");
+        var column=Get<ColumnDefinition>("StateColumn");
+        var title=Get<StackPanel>("StateText");
+        var brand=Get<Image>("Brand");
+        var show=festive?Visibility.Visible:Visibility.Collapsed;
+        Get<Border>("FestivalMark").Visibility=show;
+        Get<StackPanel>("NewYearGreeting").Visibility=show;
+        Get<Grid>("FestivalArt").Visibility=show;
+        Get<Canvas>("LuckyClouds").Visibility=show;
+        brand.Visibility=festive?Visibility.Collapsed:Visibility.Visible;
+        Get<System.Windows.Shapes.Path>("BlueWave").Visibility=brand.Visibility;
+        strip.Background=festive?(Brush)window.Resources["RedSky"]:regularSky;
+        // 给烟花留出独立空间，避免长进程名与统计数据被覆盖。
+        column.Width=new GridLength(festive?2.73:1.6,GridUnitType.Star);
+        title.Margin=festive?new Thickness(79,0,9,0):new Thickness(23,0,10,0);
+        title.HorizontalAlignment=festive?HorizontalAlignment.Left:HorizontalAlignment.Stretch;
+        title.MaxWidth=festive?145:double.PositiveInfinity;
+        if(festive)
+        {
+            window.Resources["Canvas"]=window.Resources["Vermilion"];
+            window.Resources["Action"]=window.Resources["GoldLeaf"];
+            Get<TextBlock>("ThemeNote").Text="关闭动效后，烟花停止播放，鞭炮保持静止，灯笼常亮。";
+        }
+        ApplyMotion();
+    }
+
+    void DrawFestival(double seconds)
+    {
+        double time=seconds+0.42;
+        sky.SetPhase(time);
+        firecrackers.SetPhase(time,true);
+    }
+
+    void ApplyMotion()
+    {
+        // 全局偏好和当前主题分开判断。切到静态主题不改变用户的开关选择。
+        bool play=MotionSwitch.IsChecked==true && selectedTheme==Theme.NewYearTheme;
+        sky.SetEnabled(play);
+        if(play)
+        {
+            motion.SetRenderer(DrawFestival);
+        }
+        else
+        {
+            motion.SetRenderer(null);
+            firecrackers.SetPhase(0,false);
+        }
+    }
+
+    // 首行保留原有的中文主题名，第二行保存所有主题共用的动效偏好。
+    void SaveAppearance()
+    {
+        var choice=Get<RadioButton>(selectedTheme.ToString());
+        string text=choice.Content.ToString();
+        if(MotionSwitch.IsChecked!=true)
+        {
+            text+=Environment.NewLine+"主题动效=关";
+        }
+        try { File.WriteAllText(themePath,text); }
+        catch(IOException) { ThemeWriteFailed(); }
+        catch(UnauthorizedAccessException) { ThemeWriteFailed(); }
+    }
+    void ChangeMotion(object sender,RoutedEventArgs e)
+    {
+        ApplyMotion();
+        SaveAppearance();
+    }
     Theme selectedTheme;
     readonly string themePath=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"主题设置.txt");
     HwndSource source;
@@ -31,9 +117,20 @@ partial class PanelApp
 
     static Theme ReadTheme(string file)
     {
+        bool motionEnabled;
+        return ReadTheme(file,out motionEnabled);
+    }
+    static Theme ReadTheme(string file,out bool motionEnabled)
+    {
+        motionEnabled=true;
         try
         {
-            string value=File.ReadAllText(file).Trim();
+            string[] lines=File.ReadAllLines(file);
+            if(lines.Length==0) { return Theme.SystemTheme; }
+            // 旧预览版只有烟花开关。曾经关闭过动画的用户在升级后仍保持静态。
+            motionEnabled=Array.IndexOf(lines,"主题动效=关")<0 && Array.IndexOf(lines,"烟花=关")<0;
+            string value=lines[0].Trim();
+            if(value=="新年") { return Theme.NewYearTheme; }
             if(value=="浅色") { return Theme.LightTheme; }
             if(value=="深色") { return Theme.DarkTheme; }
         }
@@ -41,28 +138,45 @@ partial class PanelApp
         catch(UnauthorizedAccessException) { }
         return Theme.SystemTheme;
     }
-    void Paint(string key,string light,string dark,bool night)
+    void Paint(string key,string light,string dark,string festive,bool night)
     {
-        var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(night?dark:light));
+        var brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(selectedTheme==Theme.NewYearTheme?festive:(night?dark:light)));
         brush.Freeze();
         window.Resources[key]=brush;
     }
     void ApplyTheme(bool systemDark)
     {
-        bool dark=selectedTheme==Theme.DarkTheme || (selectedTheme==Theme.SystemTheme && systemDark);
+        bool festive=selectedTheme==Theme.NewYearTheme;
+        bool dark=festive || selectedTheme==Theme.DarkTheme || (selectedTheme==Theme.SystemTheme && systemDark);
         // 动态资源同时覆盖模板和下拉菜单，切换时不重建窗口或重置网络控制。
-        Paint("Canvas","#F2F5FA","#0D1320",dark);
-        Paint("Surface","#FFFFFF","#171F2E",dark);
-        Paint("Ink","#142440","#F1F5FF",dark);
-        Paint("Muted","#566A84","#A9B9D0",dark);
-        Paint("Edge","#DFE6EF","#2C3A50",dark);
-        Paint("Field","#F8FAFD","#101827",dark);
-        Paint("Accent","#1659CA","#83B6FF",dark);
-        Paint("Tint","#EAF2FF","#203755",dark);
-        Paint("Track","#EBF0F7","#0D1522",dark);
-        Paint("ScrollIdle","#89ACDF","#5076AE",dark);
-        Paint("Rail","#A3B1C4","#536783",dark);
-        Paint("Action","#1861D7","#2465D6",dark);
+        Paint("Canvas","#F2F5FA","#0D1320","#D31F1D",dark);
+        Paint("Surface","#FFFFFF","#171F2E","#FFDF96",dark);
+        Paint("Ink","#142440","#F1F5FF","#591712",dark);
+        Paint("Muted","#566A84","#A9B9D0","#783721",dark);
+        Paint("Edge","#DFE6EF","#2C3A50","#EB9D53",dark);
+        Paint("Field","#F8FAFD","#101827","#FFE8B2",dark);
+        Paint("Accent","#1659CA","#83B6FF","#A30D17",dark);
+        Paint("Tint","#EAF2FF","#203755","#FFDE88",dark);
+        Paint("Track","#EBF0F7","#0D1522","#F9B36A",dark);
+        Paint("ScrollIdle","#89ACDF","#5076AE","#AD4E2D",dark);
+        Paint("Rail","#A3B1C4","#536783","#B37953",dark);
+        Paint("Action","#1861D7","#2465D6","#F6AB32",dark);
+        Paint("SummaryInk","#D0E1FA","#D0E1FA","#FFF0BE",dark);
+        Paint("StatInk","#C0D7F6","#C0D7F6","#FFE8AA",dark);
+        Paint("StartInk","#FFFFFF","#FFFFFF","#7E240A",dark);
+        Paint("SwitchOn","#1861D7","#2465D6","#D81417",dark);
+        // 主面板用杏金色底，输入框与文字分别取色，避免红底上的标题和提示跟随正文变暗。
+        Paint("IconPlate","#EAF2FF","#203755","#CE1B18",dark);
+        Paint("IconLine","#1659CA","#83B6FF","#FFEB97",dark);
+        Paint("SelectedFill","#FFFFFF","#171F2E","#BF1515",dark);
+        Paint("SelectedInk","#1659CA","#83B6FF","#FFF0A2",dark);
+        Paint("PanelEdge","#DFE6EF","#2C3A50","#FFE477",dark);
+        window.Resources["PanelFill"]=festive?window.Resources["ApricotPaper"]:window.Resources["Surface"];
+        Paint("HeaderInk","#142440","#F1F5FF","#FFF8DA",dark);
+        Paint("HintInk","#566A84","#A9B9D0","#FFF6DD",dark);
+        Paint("CutFill","#C33C4E","#C33C4E","#AB101C",dark);
+        Paint("CutEdge","#00000000","#00000000","#FFDE85",dark);
+        Paint("Veil","#82061022","#82061022","#8C460C0C",dark);
         if(source!=null)
         {
             int enabled=dark?1:0;
@@ -71,6 +185,7 @@ partial class PanelApp
         }
         Get<TextBlock>("ThemeNote").Text=selectedTheme==Theme.SystemTheme?
             "跟随 Windows 应用颜色，当前为"+(dark?"深色。":"浅色。"):"已选"+(dark?"深色":"浅色")+"，不随系统颜色变化。";
+        StyleFestival(festive);
     }
     IntPtr OnSystemChange(IntPtr hwnd,int message,IntPtr w,IntPtr l,ref bool handled)
     {
@@ -88,9 +203,7 @@ partial class PanelApp
         var choice=(RadioButton)sender;
         selectedTheme=(Theme)Enum.Parse(typeof(Theme),choice.Name);
         ApplyTheme(WindowsDark());
-        try { File.WriteAllText(themePath,choice.Content.ToString()); }
-        catch(IOException) { ThemeWriteFailed(); }
-        catch(UnauthorizedAccessException) { ThemeWriteFailed(); }
+        SaveAppearance();
     }
     void ThemeWriteFailed()
     {
@@ -145,7 +258,17 @@ partial class PanelApp
             var client=(FrameworkElement)window.Content;
             FitLayout(client.ActualWidth,client.ActualHeight);
         };
-        selectedTheme=ReadTheme(themePath);
+        regularSky=Get<Border>("StatusPanel").Background;
+        motion=new ThemeMotion(window);
+        sky=new GoldenSky(Get<Border>("LanternBloom"));
+        firecrackers=new FestivalCrackers((ImageSource)window.Resources["CrackerGlyph"]);
+        Get<Canvas>("CrackerArt").Children.Add(firecrackers);
+        Get<Grid>("SkyHost").Children.Add(sky);
+        bool motionEnabled;
+        selectedTheme=ReadTheme(themePath,out motionEnabled);
+        MotionSwitch.IsChecked=motionEnabled;
+        MotionSwitch.Checked+=ChangeMotion;
+        MotionSwitch.Unchecked+=ChangeMotion;
         Get<RadioButton>(selectedTheme.ToString()).IsChecked=true;
         foreach(Theme theme in Enum.GetValues(typeof(Theme)))
         {

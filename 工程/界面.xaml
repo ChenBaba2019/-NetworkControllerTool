@@ -18,7 +18,7 @@
                 </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Handle" Property="Width" Value="8"/><Setter TargetName="Handle" Property="Background" Value="{DynamicResource Accent}"/></Trigger>
-                  <Trigger Property="IsDragging" Value="True"><Setter TargetName="Handle" Property="Width" Value="8"/><Setter TargetName="Handle" Property="Background" Value="{DynamicResource Action}"/></Trigger>
+                  <Trigger Property="IsDragging" Value="True"><Setter TargetName="Handle" Property="Width" Value="8"/><Setter TargetName="Handle" Property="Background" Value="{DynamicResource SwitchOn}"/></Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate></Thumb.Template>
             </Thumb>
@@ -50,6 +50,7 @@
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="HorizontalAlignment" Value="Center"/>
   </Style>
+  <PathGeometry x:Key="Horn" Figures="M4 8 H9 L20 3 V19 L9 14 H4 Q2 14 2 12 V10 Q2 8 4 8Z M9 8 V14 M5 14 L7 21 H11 L9 14"/>
   <Style x:Key="ButtonGlyph" BasedOn="{StaticResource Glyph}" TargetType="Path">
     <Setter Property="Stroke" Value="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Button}}"/>
     <Setter Property="Margin" Value="0,0,7,0"/>
@@ -127,7 +128,7 @@
       <Border Name="Pill" Padding="12,6" CornerRadius="6" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
-        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Pill" Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Setter Property="FontWeight" Value="Bold"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Pill" Property="Background" Value="{DynamicResource SelectedFill}"/><Setter Property="Foreground" Value="{DynamicResource SelectedInk}"/><Setter Property="FontWeight" Value="Bold"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -139,7 +140,7 @@
         <Ellipse Name="Knob" Width="13" Height="13" Fill="White" HorizontalAlignment="Left"/>
       </Border><ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="DemiBold"/></DockPanel>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Rail" Property="Background" Value="{DynamicResource Action}"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Rail" Property="Background" Value="{DynamicResource SwitchOn}"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
@@ -147,7 +148,7 @@
   <Style x:Key="Note" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Muted}"/><Setter Property="FontSize" Value="12"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
   <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
   <Style x:Key="Panel" TargetType="Border">
-    <Setter Property="CornerRadius" Value="13"/><Setter Property="Padding" Value="18,14"/><Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="{DynamicResource Surface}"/>
+    <Setter Property="CornerRadius" Value="13"/><Setter Property="Padding" Value="18,14"/><Setter Property="BorderBrush" Value="{DynamicResource PanelEdge}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Background" Value="{DynamicResource PanelFill}"/>
   </Style>
   <Style x:Key="Input" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Field}"/><Setter Property="BorderBrush" Value="{DynamicResource Edge}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="7"/>
@@ -156,7 +157,7 @@
   <Style x:Key="WindowAction" TargetType="Button">
     <Setter Property="Width" Value="38"/>
     <Setter Property="Height" Value="34"/>
-    <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+    <Setter Property="Foreground" Value="{DynamicResource HeaderInk}"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template">
@@ -177,6 +178,104 @@
   <Style x:Key="WindowGlyph" TargetType="Path" BasedOn="{StaticResource ButtonGlyph}">
     <Setter Property="Margin" Value="0"/>
   </Style>
+  <!-- 一对龙纹围住福字。龙身、眼、须和鳞片的镂空直接透出底纸。 -->
+  <SolidColorBrush x:Key="PaperRed" Color="#C01517"/>
+  <Style x:Key="FestiveOrnament" TargetType="Control">
+    <Setter Property="Focusable" Value="False"/>
+    <Setter Property="IsTabStop" Value="False"/>
+    <Setter Property="IsHitTestVisible" Value="False"/>
+  </Style>
+  <ControlTemplate x:Key="Dragon" TargetType="Control">
+    <Canvas Width="203" Height="48">
+      <!-- 两段起伏把龙尾和颈部拉开。保留原来的龙首比例，四爪沿弯曲的躯干分布。 -->
+      <Path Fill="{StaticResource PaperRed}" Data="M0 14 Q12 19 23 17 Q17 8 5 5 Q18 3 28 13 Q26 6 29 2 Q32 16 41 23 Q25 21 20 25 Q12 28 5 24 L16 21 Q4 20 0 14Z"/>
+      <Path Fill="{StaticResource PaperRed}" Data="M26 15 Q45 40 67 16 Q87 -4 110 18 C122 31 132 39 145 22 L157 11 L166 22 C140 52 124 45 104 26 Q88 9 73 25 Q47 52 26 21Z"/>
+      <Path Fill="{StaticResource PaperRed}" Data="M36 25 L34 18 46 26 43 20 55 24 51 19 62 19 58 15 70 13 65 10 77 8 73 5 85 6 80 1 93 6 91 1 101 9 101 5 111 16 113 11 119 24 121 18 128 29 133 24 136 29 146 18 153 24 132 36 108 22 91 11 72 21 56 31 42 32Z"/>
+      <Path Fill="{StaticResource PaperRed}" Data="M62 28 L58 35 67 38 62 42 60 46 65 43 69 42 68 47 72 45 74 42 79 46 77 41 72 37 67 34 72 24Z
+        M81 16 Q80 24 91 26 L90 31 82 33 79 37 79 41 84 36 88 36 85 42 85 46 90 42 93 37 97 40 100 45 101 39 96 33 98 23 90 17Z
+        M124 34 L114 34 110 32 105 36 102 41 109 37 112 38 106 43 105 47 111 44 115 41 118 46 119 44 117 40 129 40Z
+        M147 29 Q155 21 160 27 L166 36 175 35 181 39 182 44 177 40 172 39 175 44 173 47 169 42 166 41 162 46 161 42 163 38 156 32 151 37Z"/>
+      <!-- 腹甲顺着曲线扭转，背部留出两排错开的月牙形鳞片。 -->
+      <Path Stroke="#FFD685" StrokeThickness="1.35" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M18 18 C34 14 40 52 71 21 C85 7 94 11 108 24 C120 36 134 48 154 23
+        M34 25 l-2 1 M39 29 l-2 2 M44 32 l-1 2 M50 33 v3 M56 32 l1 3 M62 29 l2 3 M67 25 l2 2 M72 20 l2 3 M78 16 l1 3 M84 14 v3 M90 14 l-1 3 M96 15 l-1 3 M101 18 l-2 3 M106 23 l-2 2 M111 27 l-2 3 M116 32 l-2 2 M122 36 l-2 3 M128 38 v3 M134 38 l1 3 M141 36 l1 2 M146 32 l2 2
+        M39 25 q1 4 6 3 M48 28 q4 3 7 -1 M57 25 q5 2 6 -4 M65 19 q4 1 6 -4 M73 12 q4 3 6 -2 M82 9 q3 4 7 0 M91 9 q3 5 7 3 M100 12 q0 5 6 5 M108 19 q1 5 6 5 M116 26 q0 5 6 5 M124 32 q2 4 6 2 M132 34 q4 2 7 -3 M140 29 q4 1 6 -4"/>
+      <Canvas Canvas.Left="66">
+        <!-- 后掠的鹿角、鬃毛、上颚、金眼与獠牙 -->
+        <Path Fill="{StaticResource PaperRed}" Data="M107 15 Q96 4 84 5 L77 1 80 6 88 8 81 10 77 9 Q80 15 91 10 L102 17Z
+          M111 12 Q105 6 99 6 L94 1 95 6 89 1 Q92 9 101 9 L104 14Z
+          M101 11 C90 15 87 9 75 14 Q85 15 86 18 L78 20 87 22 79 26 89 26 83 31 96 30 108 21Z"/>
+        <Path Fill="{StaticResource PaperRed}" Data="F0 M92 16 L101 13 98 10 108 12 116 10 114 15 120 19 127 17 Q133 17 131 24 L126 26 124 30 122 26 114 25 109 23 112 27 109 27 113 31 124 31 128 29 125 35 119 34 110 35 101 27 92 29 96 22 89 22 98 18Z
+          M103 15 Q108 17 114 16 Q111 23 106 20Z M125 21 Q127 18 129 21 Q127 23 125 21Z M96 16 L86 14 95 18Z M95 23 L91 25 98 23Z"/>
+        <Ellipse Width="2.9" Height="2.9" Canvas.Left="108" Canvas.Top="16" Fill="{StaticResource PaperRed}"/>
+        <Path Stroke="{StaticResource PaperRed}" StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M121 20 C128 13 137 14 134 8 Q132 5 129 9 M120 24 Q114 22 115 28 Q117 32 128 27 T136 33 Q136 37 131 36 M102 25 Q109 41 102 44 M116 33 Q127 43 132 39"/>
+        <Path Fill="{StaticResource PaperRed}" Data="M115 14 L119 6 121 12 126 13 121 15Z M99 28 L95 42 102 37 99 46 107 33Z"/>
+      </Canvas>
+    </Canvas>
+  </ControlTemplate>
+  <ControlTemplate x:Key="Fortune" TargetType="Control">
+    <Viewbox><Canvas Width="48" Height="48">
+      <Path Fill="#B60516" Data="M24 0 L48 24 24 48 0 24Z"/>
+      <Path Fill="#D51A12" Stroke="#FFDE73" StrokeThickness="1.1" Data="M24 3 L45 24 24 45 3 24Z"/>
+      <Path Fill="#FFDF75" Data="M24 5 L26 8 24 10 22 8Z M5 24 L8 22 10 24 8 26Z M38 24 L40 22 43 24 40 26Z M24 38 L26 40 24 43 22 40Z"/>
+      <Grid Width="48" Height="48">
+        <TextBlock Text="福" Foreground="#FFF399" FontFamily="KaiTi, Microsoft YaHei UI" FontSize="23" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Grid>
+    </Canvas></Viewbox>
+  </ControlTemplate>
+  <!-- 炮身、金箍和底盖共用一份矢量图，按每枚炮仗的挂点旋转。 -->
+  <LinearGradientBrush x:Key="CrackerRed" StartPoint="0,0" EndPoint="1,0">
+    <GradientStop Color="#AD0814"/><GradientStop Color="#FE371A" Offset=".36"/><GradientStop Color="#E71510" Offset=".65"/><GradientStop Color="#970915" Offset="1"/>
+  </LinearGradientBrush>
+  <DrawingImage x:Key="CrackerGlyph">
+    <DrawingImage.Drawing><DrawingGroup>
+      <GeometryDrawing Brush="{StaticResource CrackerRed}" Geometry="M0 1 Q5.5 -1 11 1 V20 Q5.5 23 0 20Z"/>
+      <GeometryDrawing Brush="#FFDA53" Geometry="M0 3 Q5 5 11 3 V5 Q5 7 0 5Z M0 16 Q5 18 11 16 V18 Q5 20 0 18Z M5.5 7 L8.5 11 5.5 15 2.5 11Z"/>
+      <GeometryDrawing Brush="#FF7937"><GeometryDrawing.Geometry><EllipseGeometry Center="5.5,1.5" RadiusX="5.5" RadiusY="1.5"/></GeometryDrawing.Geometry></GeometryDrawing>
+      <GeometryDrawing Brush="#A20A12"><GeometryDrawing.Geometry><EllipseGeometry Center="5.5,20.5" RadiusX="5.5" RadiusY="1.5"/></GeometryDrawing.Geometry></GeometryDrawing>
+    </DrawingGroup></DrawingImage.Drawing>
+  </DrawingImage>
+  <!-- 灯笼共用一套矢量轮廓。挂绳与流苏一并按状态栏高度缩放。 -->
+  <ControlTemplate x:Key="PalaceLight" TargetType="Control">
+    <Viewbox Stretch="Uniform">
+      <Canvas Width="48" Height="92">
+        <!-- 近处的金色光晕随灯身缩放，远处的柔光在状态栏内单独绘制。 -->
+        <Ellipse Width="67" Height="62" Canvas.Left="-9.5" Canvas.Top="2">
+          <Ellipse.Fill><RadialGradientBrush>
+            <GradientStop Color="#FFFFE172"/><GradientStop Color="#EDFFB436" Offset=".56"/>
+            <GradientStop Color="#83FF7020" Offset=".73"/><GradientStop Color="#00FF6718" Offset="1"/>
+          </RadialGradientBrush></Ellipse.Fill>
+        </Ellipse>
+        <Path Data="M24 0 V16" Stroke="#FFC459" StrokeThickness="1.6"/>
+        <Rectangle Width="19" Height="7" Canvas.Left="14.5" Canvas.Top="10" RadiusX="2" RadiusY="2" Fill="#CF7A30" Stroke="#FFE39C"/>
+        <Ellipse Width="42" Height="36" Canvas.Left="3" Canvas.Top="15" Stroke="#FFDE6E" StrokeThickness="1.3">
+          <Ellipse.Fill><RadialGradientBrush Center="0.50,0.54" RadiusX="0.54" RadiusY="0.55">
+            <GradientStop Color="#FFFFE5"/><GradientStop Color="#FFF896" Offset=".18"/>
+            <GradientStop Color="#FFB115" Offset=".39"/><GradientStop Color="#FF4D0D" Offset=".72"/><GradientStop Color="#C0070E" Offset="1"/>
+          </RadialGradientBrush></Ellipse.Fill>
+        </Ellipse>
+        <Path Data="M17 16 C6 21 6 44 17 50 M31 16 C42 21 42 44 31 50 M21 16 C16 26 16 40 21 50 M27 16 C32 26 32 40 27 50" Stroke="#FFEE8C" StrokeThickness="1.2"/>
+        <Rectangle Width="18" Height="5" Canvas.Left="15" Canvas.Top="49" RadiusX="1.5" RadiusY="1.5" Fill="#BE672D" Stroke="#FFDB7A"/>
+        <Path Data="M24 54 V59 M24 63 V82 M21 66 L20 82 M27 66 L28 82" Stroke="#FFA330" StrokeThickness="2.2" StrokeEndLineCap="Round"/>
+        <Path Data="M24 55 L28 60 24 65 20 60 Z M20 68 H28" Fill="#FFE48D" Stroke="#FFCF62" StrokeThickness="1.6"/>
+      </Canvas>
+    </Viewbox>
+  </ControlTemplate>
+  <!-- 全窗只在外层铺一次渐变，标题与正文之间不会产生色带。 -->
+  <LinearGradientBrush x:Key="Vermilion" StartPoint="0,0" EndPoint=".45,1">
+    <GradientStop Color="#E12B16"/><GradientStop Color="#D31321" Offset=".48"/><GradientStop Color="#C61619" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="ApricotPaper" StartPoint="0,0" EndPoint="1,.25">
+    <GradientStop Color="#FFB265"/><GradientStop Color="#FFCF81" Offset=".22"/>
+    <GradientStop Color="#FFDE93" Offset=".51"/><GradientStop Color="#FFCB7A" Offset=".83"/>
+    <GradientStop Color="#FFB664" Offset="1"/>
+  </LinearGradientBrush>
+  <SolidColorBrush x:Key="RestoreFill" Color="#0C7F68"/>
+  <LinearGradientBrush x:Key="RedSky" StartPoint="0,0" EndPoint="1,0.5">
+    <GradientStop Color="#C82613"/><GradientStop Color="#8F0B25" Offset=".34"/><GradientStop Color="#770F28" Offset=".63"/><GradientStop Color="#BF1C1A" Offset="1"/>
+  </LinearGradientBrush>
+  <LinearGradientBrush x:Key="GoldLeaf" StartPoint="0,0" EndPoint="1,0.5">
+    <GradientStop Color="#FFC446"/><GradientStop Color="#FFF1A0" Offset=".48"/><GradientStop Color="#FFB439" Offset="1"/>
+  </LinearGradientBrush>
 </Window.Resources>
 <Grid Name="ClientArea" Background="{DynamicResource Canvas}">
 <DockPanel Name="MainPanel">
@@ -204,54 +303,113 @@
     <Button Name="Settings" DockPanel.Dock="Right" Margin="8,0,0,0" ToolTip="设置界面主题" AutomationProperties.Name="设置"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M3 7 H6 M12 7 H21 M3 17 H12 M18 17 H21 M12 7 A3 3 0 1 1 6 7 A3 3 0 1 1 12 7 M18 17 A3 3 0 1 1 12 17 A3 3 0 1 1 18 17"/><TextBlock Name="SettingsLabel" Text="设置" VerticalAlignment="Center"/></StackPanel></Button>
     <Button Name="Update" DockPanel.Dock="Right" AutomationProperties.Name="检查更新"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M12 3 V15 M7 10 L12 15 17 10 M4 15 V18 Q4 21 7 21 H17 Q20 21 20 18 V15"/><TextBlock Name="UpdateLabel" Text="检查更新" VerticalAlignment="Center"/></StackPanel></Button>
     <StackPanel Orientation="Horizontal">
+      <Border Name="FestivalMark" Visibility="Collapsed" Width="32" Height="32" CornerRadius="8" Background="#B30916" BorderBrush="#FFDC79" BorderThickness="1">
+        <Viewbox Margin="4">
+          <Grid Width="24" Height="24">
+            <Path Data="M4 18 V5 Q4 2 6 5 L18 19 Q20 22 20 19 V6" Stroke="#FFE6A3" StrokeThickness="3.4" StrokeLineJoin="Round"/>
+            <Ellipse Fill="#FFB640" Width="7" Height="7" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+            <Ellipse Fill="#FFB640" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+          </Grid>
+        </Viewbox>
+      </Border>
       <Image Name="Brand" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality"/>
-      <TextBlock Text="网络控制工具" Margin="11,0" VerticalAlignment="Center" FontSize="20" FontWeight="Bold"/>
-      <Border Background="{DynamicResource Tint}" CornerRadius="5" Padding="7,3" VerticalAlignment="Center"><TextBlock Name="Version" FontSize="12" Foreground="{DynamicResource Accent}" FontWeight="DemiBold"/></Border>
+      <TextBlock Text="网络控制工具" Foreground="{DynamicResource HeaderInk}" Margin="11,0" VerticalAlignment="Center" FontSize="20" FontWeight="Bold"/>
+      <Button Name="OpenNotice" Height="24" Padding="7,3" VerticalAlignment="Center" Background="{DynamicResource Tint}" Foreground="{DynamicResource Accent}" ToolTip="查看更新公告" AutomationProperties.Name="查看更新公告">
+        <Button.Template><ControlTemplate TargetType="Button">
+          <Border CornerRadius="5" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".65"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Button.Template>
+        <StackPanel Orientation="Horizontal">
+          <Path Style="{StaticResource ButtonGlyph}" Data="{StaticResource Horn}" Margin="0,0,6,0">
+            <Path.LayoutTransform><ScaleTransform ScaleX=".59" ScaleY=".59"/></Path.LayoutTransform>
+          </Path>
+          <TextBlock Name="Version" VerticalAlignment="Center" FontSize="12" FontWeight="DemiBold"/>
+        </StackPanel>
+      </Button>
+      <StackPanel Name="NewYearGreeting" Visibility="Collapsed" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+        <Path Data="M0 6 L5 5 6 0 7 5 12 6 7 7 6 12 5 7Z" Fill="#FFDF79" VerticalAlignment="Center"/>
+        <TextBlock Text="新年快乐" FontFamily="KaiTi, Microsoft YaHei UI" Foreground="#FFF1A9" FontWeight="Bold" FontSize="17" VerticalAlignment="Center" Margin="8,0"/>
+        <Path Data="M0 6 L5 5 6 0 7 5 12 6 7 7 6 12 5 7Z" Fill="#FFDF79" VerticalAlignment="Center"/>
+      </StackPanel>
     </StackPanel>
   </DockPanel>
 
 <Viewbox Name="Fit" Stretch="Uniform" StretchDirection="DownOnly" VerticalAlignment="Center">
-<Grid Name="CanvasRoot" Width="920" Height="662" Background="{DynamicResource Canvas}">
+<Grid Name="CanvasRoot" Width="920" Height="662" Background="Transparent">
 <Grid Name="Gutter" Margin="22,0,22,18">
 <DockPanel>
-  <Border DockPanel.Dock="Top" CornerRadius="14" Margin="0,0,0,14">
+  <Border Name="StatusPanel" DockPanel.Dock="Top" CornerRadius="14" Margin="0,0,0,14">
     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.4"><GradientStop Color="#122746"/><GradientStop Color="#1A4178" Offset="0.55"/><GradientStop Color="#163A6D" Offset="1"/></LinearGradientBrush></Border.Background>
     <Grid Name="StatusBand" Height="94">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
-      <Path Data="M10 70 Q70 30 150 67 T330 50 M0 82 Q70 42 150 75 T330 58 M0 94 Q70 54 150 83 T330 66" Stretch="Fill" VerticalAlignment="Bottom" Height="14" Margin="8,0,0,1" Stroke="#345EBBFF" StrokeThickness="1.3"/>
-      <StackPanel Margin="23,0,10,0" VerticalAlignment="Center">
+      <Grid.ColumnDefinitions><ColumnDefinition Name="StateColumn" Width="1.6*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+      <Grid Name="FestivalArt" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False" Margin="1">
+        <!-- 山脊和星点只在底部和边缘点缀，统计信息始终保持在最上层。 -->
+        <Path Stretch="Fill" Data="M0 30 L32 17 62 21 101 10 159 26 200 17 255 25 328 13 372 17 428 6 498 26 577 18 618 9 652 15 684 12 742 26 828 0 875 15 V34 H0Z" Fill="#38FF8C37" Height="24" VerticalAlignment="Bottom" Margin="10,0,10,1"/>
+        <Path Stretch="Fill" Data="M0 15 Q28 4 66 15 T158 13 T239 18 T320 12 T409 16 T484 11 T592 12 T685 17 T793 11 T872 5" Stroke="#B9FFCA65" Height="11" VerticalAlignment="Bottom" Margin="5,0,5,5"/>
+        <Path Stretch="Fill" Data="M0 15 Q28 4 66 15 T158 13 T239 18 T320 12 T409 16 T484 11 T592 12 T685 17 T793 11 T872 5" Stroke="#82FFCA65" Height="11" VerticalAlignment="Bottom" Margin="9,0,5,2"/>
+        <Path Stretch="Fill" Data="M20 3 h1 M119 8 h1 M146 12 h1 M185 3 h1 M237 10 h1 M369 5 h1 M450 11 h1 M530 4 h1 M590 9 h1 M706 7 h1 M733 12 h1 M806 4 h1 M843 10 h1" Stroke="#DCFFE593" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Top" Height="10" Margin="12,7"/>
+        <Border Name="LanternBloom" HorizontalAlignment="Left" Width="111" CornerRadius="13,0,0,13">
+          <Border.Background><RadialGradientBrush Center=".34,.27" GradientOrigin=".34,.27" RadiusX=".64" RadiusY=".77">
+            <GradientStop Color="#FFFFE777"/><GradientStop Color="#FAFFAA16" Offset=".28"/>
+            <GradientStop Color="#99FF7910" Offset=".59"/><GradientStop Color="#00FF631C" Offset="1"/>
+          </RadialGradientBrush></Border.Background>
+        </Border>
+        <StackPanel Orientation="Horizontal" Margin="8,0,0,0" HorizontalAlignment="Left">
+          <Control Template="{StaticResource PalaceLight}" Width="40" VerticalAlignment="Top" Margin="0,0,-2,0" Focusable="False"/>
+          <Control Template="{StaticResource PalaceLight}" Width="26" VerticalAlignment="Top" Focusable="False"/>
+        </StackPanel>
+        <Border BorderBrush="#FFE393" CornerRadius="13" BorderThickness="1"/>
+      </Grid>
+      <Grid Name="SkyHost" Margin="224,1,6,2" IsHitTestVisible="False"/>
+      <Path Name="BlueWave" Data="M10 70 Q70 30 150 67 T330 50 M0 82 Q70 42 150 75 T330 58 M0 94 Q70 54 150 83 T330 66" Stretch="Fill" VerticalAlignment="Bottom" Height="14" Margin="8,0,0,1" Stroke="#345EBBFF" StrokeThickness="1.3"/>
+      <StackPanel Name="StateText" Margin="23,0,10,0" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal">
           <Border CornerRadius="11" Background="#20FFFFFF" Width="20" Height="20" Margin="0,0,9,0"><Ellipse Name="Dot" Width="10" Height="10"/></Border>
           <TextBlock Name="State" FontSize="20" Foreground="White" FontWeight="Bold"/>
         </StackPanel>
-        <TextBlock Name="Summary" Margin="1,7,0,0" Foreground="#D0E1FA" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
+        <TextBlock Name="Summary" Margin="1,7,0,0" Foreground="{DynamicResource SummaryInk}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/>
       </StackPanel>
       <UniformGrid Grid.Column="1" Rows="1" Height="54" VerticalAlignment="Center" Margin="0,0,8,0">
         <Border BorderThickness="1,0,0,0" BorderBrush="#35FFFFFF" Padding="12,0">
-          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="匹配包数" Foreground="#C0D7F6" FontSize="12"/>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="匹配包数" Foreground="{DynamicResource StatInk}" FontSize="12"/>
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Name="Stat0" Text="0" Margin="0,4,0,0" FontFamily="Segoe UI" FontWeight="DemiBold" FontSize="22" Foreground="White"/></Viewbox></StackPanel>
         </Border>
         <Border BorderThickness="1,0,0,0" BorderBrush="#35FFFFFF" Padding="12,0">
-          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="丢弃包数" Foreground="#C0D7F6" FontSize="12"/>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="丢弃包数" Foreground="{DynamicResource StatInk}" FontSize="12"/>
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Name="Stat1" Text="0" Margin="0,4,0,0" FontFamily="Segoe UI" FontWeight="DemiBold" FontSize="22" Foreground="White"/></Viewbox></StackPanel>
         </Border>
         <Border BorderThickness="1,0,0,0" BorderBrush="#35FFFFFF" Padding="12,0">
-          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="等待发送" Foreground="#C0D7F6" FontSize="12"/>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="等待发送" Foreground="{DynamicResource StatInk}" FontSize="12"/>
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Name="Stat2" Text="0" Margin="0,4,0,0" FontFamily="Segoe UI" FontWeight="DemiBold" FontSize="22" Foreground="White"/></Viewbox></StackPanel>
         </Border>
         <Border BorderThickness="1,0,0,0" BorderBrush="#35FFFFFF" Padding="12,0">
-          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="运行时长" Foreground="#C0D7F6" FontSize="12"/>
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"><TextBlock Text="运行时长" Foreground="{DynamicResource StatInk}" FontSize="12"/>
           <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Name="Stat3" Text="00:00:00" Margin="0,4,0,0" FontFamily="Segoe UI" FontWeight="DemiBold" FontSize="22" Foreground="White"/></Viewbox></StackPanel>
         </Border>
       </UniformGrid>
     </Grid>
   </Border>
   <StackPanel DockPanel.Dock="Bottom">
-    <TextBlock Name="Hint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" FontSize="13" Margin="2,11,0,11"/>
+    <DockPanel>
+      <!-- 祥云单独靠右停靠，文字变长时可折行，装饰不接收点击。 -->
+      <Canvas Name="LuckyClouds" DockPanel.Dock="Right" Width="154" Height="32" Margin="8,0,3,0" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
+        <Path Stroke="#D2FFDA7F" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="#26FFD665"
+              Data="M52 24 H133 C148 24 148 10 137 10 C133 10 131 12 130 14 C128 2 110 0 105 12 C99 7 90 11 90 17 H72 C75 22 85 22 93 22 H104"/>
+        <Path Stroke="#CCFFDB80" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+              Data="M73 28 H125 M93 20 H111 C124 20 124 10 117 10 C113 10 112 15 116 15 M115 24 H137 M126 20 H136 C140 20 140 15 137 15 M4 20 H38 C47 20 47 12 40 12 C37 4 26 6 25 13 C21 10 16 11 15 16 H26 C34 16 35 11 31 11 M23 24 H49"/>
+        <Path Fill="#FFEA98" Data="M59 4 L60.3 9 65 10 60.3 11.2 59 16 57.8 11.2 53 10 57.8 9 Z M80 4 L81 6.8 84 7.6 81 8.3 80 11 79.2 8.3 76 7.6 79.2 6.8 Z M146 21 L147 24 150 25 147 25.8 146 29 145 25.8 142 25 145 24 Z"/>
+      </Canvas>
+      <TextBlock Name="Hint" Foreground="{DynamicResource HintInk}" TextWrapping="Wrap" FontSize="13" Margin="2,11,0,11"/>
+    </DockPanel>
     <Grid Height="46">
       <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <Button Name="Start" Background="{DynamicResource Action}" Foreground="White" Height="46" BorderBrush="Transparent" FontWeight="Bold" FontSize="15" AutomationProperties.Name="开始弱网模拟"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M7 5 Q7 3 9 4 L20 11 Q22 12 20 13 L9 20 Q7 21 7 19 Z"/><TextBlock Name="StartLabel" Text="开始弱网模拟" VerticalAlignment="Center"/></StackPanel></Button>
-      <Button Grid.Column="1" Name="Cut" Foreground="White" BorderBrush="Transparent" Margin="10,0" Height="46" FontWeight="Bold" FontSize="15" AutomationProperties.Name="立即断网"><StackPanel Orientation="Horizontal"><Path Name="CutGlyph" Style="{StaticResource ButtonGlyph}" Data="M3 3 L21 21 M2 9 Q4 7 6 7 M10 5 Q16 4 22 9 M6 13 Q9 10 12 11 M11 18 L12 19 13 18"/><TextBlock Name="CutLabel" Text="立即断网" VerticalAlignment="Center"/></StackPanel></Button>
+      <Button Name="Start" Background="{DynamicResource Action}" Foreground="{DynamicResource StartInk}" Height="46" BorderBrush="Transparent" FontWeight="Bold" FontSize="15" AutomationProperties.Name="开始弱网模拟"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M7 5 Q7 3 9 4 L20 11 Q22 12 20 13 L9 20 Q7 21 7 19 Z"/><TextBlock Name="StartLabel" Text="开始弱网模拟" VerticalAlignment="Center"/></StackPanel></Button>
+      <Button Grid.Column="1" Name="Cut" Foreground="White" BorderBrush="{DynamicResource CutEdge}" Margin="10,0" Height="46" FontWeight="Bold" FontSize="15" AutomationProperties.Name="立即断网"><StackPanel Orientation="Horizontal"><Path Name="CutGlyph" Style="{StaticResource ButtonGlyph}" Data="M3 3 L21 21 M2 9 Q4 7 6 7 M10 5 Q16 4 22 9 M6 13 Q9 10 12 11 M11 18 L12 19 13 18"/><TextBlock Name="CutLabel" Text="立即断网" VerticalAlignment="Center"/></StackPanel></Button>
       <Button Grid.Column="2" Name="Stop" IsEnabled="False" Height="46" FontWeight="DemiBold" AutomationProperties.Name="停止全部模拟"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M7 4 H17 Q20 4 20 7 V17 Q20 20 17 20 H7 Q4 20 4 17 V7 Q4 4 7 4 Z"/><TextBlock Name="StopLabel" Text="停止全部模拟" VerticalAlignment="Center"/></StackPanel></Button>
     </Grid>
   </StackPanel>
@@ -259,11 +417,23 @@
     <StackPanel Name="Options">
       <Border Name="ScopeBox" Style="{StaticResource Panel}" Margin="0,0,0,14">
         <StackPanel>
-          <DockPanel Margin="0,0,0,8">
-            <ComboBox Name="Direction" Width="116" DockPanel.Dock="Right" SelectedIndex="0"><ComboBoxItem>双向收发</ComboBoxItem><ComboBoxItem>仅发送</ComboBoxItem><ComboBoxItem>仅接收</ComboBoxItem></ComboBox>
-            <TextBlock Text="流量方向" DockPanel.Dock="Right" Style="{StaticResource Note}" Margin="0,0,10,0"/>
-            <TextBlock Style="{StaticResource Heading}" Text="控制范围"/>
-          </DockPanel>
+          <Grid Margin="0,0,0,8">
+            <!-- 左右预留相同的控件宽度。最窄窗口仍让福字居中，并按比例缩小双龙。 -->
+            <Viewbox StretchDirection="DownOnly" Height="48" Margin="186,-6" HorizontalAlignment="Center" IsHitTestVisible="False" Visibility="{Binding Visibility,ElementName=FestivalArt}">
+              <Canvas Name="FortuneCut" Width="462" Height="48" Visibility="{Binding Visibility,ElementName=FestivalArt}" IsHitTestVisible="False">
+                <Control Style="{StaticResource FestiveOrnament}" Template="{StaticResource Dragon}" Width="203" Height="48"/>
+                <Control Style="{StaticResource FestiveOrnament}" Template="{StaticResource Fortune}" Width="48" Height="48" Canvas.Left="207"/>
+                <Control Style="{StaticResource FestiveOrnament}" Template="{StaticResource Dragon}" Width="203" Height="48" Canvas.Left="259" RenderTransformOrigin=".5,.5">
+                  <Control.RenderTransform><ScaleTransform ScaleX="-1"/></Control.RenderTransform>
+                </Control>
+              </Canvas>
+            </Viewbox>
+            <DockPanel>
+              <ComboBox Name="Direction" Width="116" DockPanel.Dock="Right" SelectedIndex="0"><ComboBoxItem>双向收发</ComboBoxItem><ComboBoxItem>仅发送</ComboBoxItem><ComboBoxItem>仅接收</ComboBoxItem></ComboBox>
+              <TextBlock Name="DirectionLabel" Text="流量方向" DockPanel.Dock="Right" Style="{StaticResource Note}" Margin="0,0,10,0"/>
+              <TextBlock Style="{StaticResource Heading}" Name="ScopeLabel" Text="控制范围"/>
+            </DockPanel>
+          </Grid>
           <DockPanel>
             <Border Background="{DynamicResource Track}" CornerRadius="8" Margin="0,0,12,0" Padding="3"><StackPanel Orientation="Horizontal">
               <RadioButton Name="Single" Content="指定进程" IsChecked="True"/><RadioButton Name="All" Content="整台电脑"/>
@@ -287,16 +457,28 @@
       </Border>
       <Border Style="{StaticResource Panel}" Padding="18,11,18,8">
         <StackPanel>
-          <DockPanel Margin="0,0,0,7">
-            <Button DockPanel.Dock="Right" Name="Clear" Height="29" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource Accent}" Padding="6,0" AutomationProperties.Name="清空勾选"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M3 5 V11 H9 M3 11 Q6 4 13 5 A8 8 0 1 1 6 18"/><TextBlock Name="ClearLabel" Text="清空勾选" VerticalAlignment="Center"/></StackPanel></Button>
-            <TextBlock Text="弱网设置" Style="{StaticResource Heading}"/>
-            <TextBlock Name="Count" Style="{StaticResource Note}" Margin="12,0,0,0"/>
-          </DockPanel>
+          <Grid Margin="0,0,0,7">
+            <Viewbox StretchDirection="DownOnly" Height="38" Margin="174,-4.5" HorizontalAlignment="Center" IsHitTestVisible="False" Visibility="{Binding Visibility,ElementName=FestivalArt}">
+              <Canvas Name="CrackerArt" Width="432" Height="38" IsHitTestVisible="False" Visibility="{Binding Visibility,ElementName=FestivalArt}">
+                <Canvas Canvas.Left="78" Canvas.Top="2">
+                  <Ellipse Canvas.Left="127" Canvas.Top="4" Width="22" Height="18" Fill="{StaticResource GoldLeaf}" Stroke="#DC7011" StrokeThickness="1.5"/>
+                  <Path Fill="{StaticResource GoldLeaf}" Stroke="#D66310" StrokeThickness="1.45" StrokeLineJoin="Round" Data="M116 10 Q138 23 160 10 L152 26 Q138 32 124 26Z"/>
+                  <Path Stroke="#FFF79F" StrokeThickness="2" StrokeStartLineCap="Round" Data="M121 15 Q138 24 155 15 M132 10 Q136 6 140 8"/>
+                  <Path Fill="#EB8111" Data="M138 20 L142 23 138 27 134 23Z"/>
+                </Canvas>
+              </Canvas>
+            </Viewbox>
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Name="Clear" Height="29" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource Accent}" Padding="6,0" AutomationProperties.Name="清空勾选"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M3 5 V11 H9 M3 11 Q6 4 13 5 A8 8 0 1 1 6 18"/><TextBlock Name="ClearLabel" Text="清空勾选" VerticalAlignment="Center"/></StackPanel></Button>
+              <TextBlock Text="弱网设置" Style="{StaticResource Heading}"/>
+              <TextBlock Name="Count" Style="{StaticResource Note}" Margin="12,0,0,0"/>
+            </DockPanel>
+          </Grid>
           <UniformGrid Name="Rows" Columns="2" Margin="-8,0">
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M12 7 V12 L15.5 14"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M12 7 V12 L15.5 14"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="毫秒" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -310,8 +492,8 @@
             </Border>
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M2 12 H6 L9 4 14 20 17 12 H22"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M2 12 H6 L9 4 14 20 17 12 H22"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="毫秒" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -325,8 +507,8 @@
             </Border>
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M3 7 L12 2 21 7 12 12 Z M3 7 V17 L12 22 V12 M21 7 V12 M16 16 L21 21 M21 16 L16 21"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M3 7 L12 2 21 7 12 12 Z M3 7 V17 L12 22 V12 M21 7 V12 M16 16 L21 21 M21 16 L16 21"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="%" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -340,8 +522,8 @@
             </Border>
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M10 9 H19 Q21 9 21 11 V19 Q21 21 19 21 H11 Q9 21 9 19 V11 Q9 9 11 9 M5 15 Q3 15 3 13 V5 Q3 3 5 3 H13 Q15 3 15 5"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M10 9 H19 Q21 9 21 11 V19 Q21 21 19 21 H11 Q9 21 9 19 V11 Q9 9 11 9 M5 15 Q3 15 3 13 V5 Q3 3 5 3 H13 Q15 3 15 5"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="%" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -355,8 +537,8 @@
             </Border>
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M3 6 H5 C11 6 13 18 18 18 H21 M18 15 L21 18 18 21 M3 18 H5 Q7 18 9 15 M15 8 Q16 6 18 6 H21 M18 3 L21 6 18 9"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M3 6 H5 C11 6 13 18 18 18 H21 M18 15 L21 18 18 21 M3 18 H5 Q7 18 9 15 M15 8 Q16 6 18 6 H21 M18 3 L21 6 18 9"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="%" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -370,8 +552,8 @@
             </Border>
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M5 3 H19 M5 21 H19 M7 3 V6 Q7 8 12 12 Q17 16 17 18 V21 M17 3 V6 Q17 8 12 12 Q7 16 7 18 V21 M8 7 H16"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M5 3 H19 M5 21 H19 M7 3 V6 Q7 8 12 12 Q17 16 17 18 V21 M17 3 V6 Q17 8 12 12 Q7 16 7 18 V21 M8 7 H16"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="毫秒" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -385,8 +567,8 @@
             </Border>
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M4 19 A10 10 0 1 1 20 19 H4 M12 14 L17 9 M6 13 H7 M12 7 V8 M18 13 H17"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M4 19 A10 10 0 1 1 20 19 H4 M12 14 L17 9 M6 13 H7 M12 7 V8 M18 13 H17"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="千字节/秒" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -400,8 +582,8 @@
             </Border>
             <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Edge}" Margin="9,0" Height="63">
               <DockPanel>
-                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource Tint}" Margin="0,0,12,0">
-                  <Path Style="{StaticResource Glyph}" Data="M4 17 L16 5 Q18 3 20 5 Q22 7 20 9 L8 21 H4 Z M14 7 L18 11 M4 4 V10 M1 7 H7 M14 20 H21"/>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="{DynamicResource IconPlate}" Margin="0,0,12,0">
+                  <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="M4 17 L16 5 Q18 3 20 5 Q22 7 20 9 L8 21 H4 Z M14 7 L18 11 M4 4 V10 M1 7 H7 M14 20 H21"/>
                 </Border>
                 <Border Style="{StaticResource Input}" Width="124" DockPanel.Dock="Right" Height="34" Margin="6,0,0,0">
                   <DockPanel Margin="5,0,8,0"><TextBlock DockPanel.Dock="Right" Text="%" Style="{StaticResource Note}" Margin="6,0,0,0"/>
@@ -450,10 +632,13 @@
   </Grid>
 </Border>
 <!-- 遮罩覆盖完整客户区，不继承主面板的缩放和外边距。 -->
-<Grid Name="SettingsLayer" Visibility="Collapsed" Background="#82061022">
-  <Border Style="{StaticResource Panel}" Width="378" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="23">
+<Grid Name="SettingsLayer" Visibility="Collapsed" Background="{DynamicResource Veil}">
+  <Border Name="SettingsPanel" Style="{StaticResource Panel}" Width="462" VerticalAlignment="Center" HorizontalAlignment="Center" Padding="23">
     <StackPanel>
-      <DockPanel><Button Name="Done" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" BorderBrush="Transparent" Padding="6,0" AutomationProperties.Name="完成"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M4 12 L10 18 20 6"/><TextBlock Name="DoneLabel" Text="完成" VerticalAlignment="Center"/></StackPanel></Button><TextBlock Text="设置" Style="{StaticResource Heading}" FontSize="20"/></DockPanel>
+      <Grid>
+        <Control Style="{StaticResource FestiveOrnament}" Template="{StaticResource Fortune}" Width="44" Height="44" Margin="0,-5" HorizontalAlignment="Center" Visibility="{Binding Visibility,ElementName=FestivalArt}"/>
+        <DockPanel><Button Name="Done" DockPanel.Dock="Right" Foreground="{DynamicResource Accent}" BorderBrush="Transparent" Padding="6,0" AutomationProperties.Name="完成"><StackPanel Orientation="Horizontal"><Path Style="{StaticResource ButtonGlyph}" Data="M4 12 L10 18 20 6"/><TextBlock Name="DoneLabel" Text="完成" VerticalAlignment="Center"/></StackPanel></Button><TextBlock Text="设置" Style="{StaticResource Heading}" FontSize="20"/></DockPanel>
+      </Grid>
       <TextBlock Text="界面主题" FontWeight="DemiBold" Margin="0,17,0,10"/>
       <Border Background="{DynamicResource Track}" CornerRadius="9" Padding="4"><UniformGrid Rows="1">
         <UniformGrid.Resources>
@@ -469,9 +654,56 @@
                 <RadioButton Name="SystemTheme" Content="跟随系统" Tag="M3 5 H21 V17 H3 Z M12 17 V21 M8 21 H16"/>
         <RadioButton Name="LightTheme" Content="浅色" Tag="M17 12 A5 5 0 1 1 7 12 A5 5 0 1 1 17 12 M12 2 V4 M12 20 V22 M2 12 H4 M20 12 H22 M5 5 L6.5 6.5 M17.5 17.5 L19 19 M5 19 L6.5 17.5 M17.5 6.5 L19 5"/>
         <RadioButton Name="DarkTheme" Content="深色" Tag="M19 16 A9 9 0 0 1 9 3 A9 9 0 1 0 21 15 Z M17 3 V9 M14 6 H20"/>
+        <RadioButton Name="NewYearTheme" Content="新年" Tag="M12 1 V4 M8 4 H16 M8 18 H16 M12 18 V23 M12 4 C0 4 0 18 12 18 C24 18 24 4 12 4 M12 4 C7 5 7 17 12 18 C17 17 17 5 12 4"/>
       </UniformGrid></Border>
+      <Border Name="MotionSettings" CornerRadius="9" Background="{DynamicResource Field}" Padding="14,12" Margin="0,12,0,0">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="适用于所有支持动效的主题" Style="{StaticResource Note}"/>
+          <CheckBox Name="ShowMotion" Content="主题动效" IsChecked="True"/>
+        </DockPanel>
+      </Border>
       <TextBlock Name="ThemeNote" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,12,0,0"/>
     </StackPanel>
+  </Border>
+</Grid>
+<!-- 和设置层一样覆盖整个客户区，不跟随工作区的缩放和留白。 -->
+<Grid Name="NoticeLayer" Visibility="Collapsed" Background="{DynamicResource Veil}" KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="更新公告">
+  <Border Name="NoticePanel" Style="{StaticResource Panel}" Width="490" MaxHeight="438" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24,21,24,22">
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,17">
+        <Button Name="CloseNotice" DockPanel.Dock="Right" Height="30" Width="30" Background="Transparent" BorderBrush="Transparent" Foreground="{DynamicResource Muted}" AutomationProperties.Name="关闭公告" ToolTip="关闭" Padding="0" TabIndex="1">
+          <Path Style="{StaticResource WindowGlyph}" Data="M5 5 L19 19 M19 5 L5 19"/>
+        </Button>
+        <Border Height="36" Width="36" CornerRadius="10" Background="{DynamicResource IconPlate}" Margin="0,0,11,0">
+          <Path Style="{StaticResource Glyph}" Stroke="{DynamicResource IconLine}" Data="{StaticResource Horn}"/>
+        </Border>
+        <TextBlock Text="更新公告" Style="{StaticResource Heading}" FontSize="21"/>
+        <Border CornerRadius="6" Background="{DynamicResource Track}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" Padding="8,3">
+          <TextBlock Text="{Binding Text,ElementName=Version}" FontSize="12" FontWeight="DemiBold" Foreground="{DynamicResource Accent}"/>
+        </Border>
+      </DockPanel>
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,18,0,0">
+        <Button Name="ReadNotice" DockPanel.Dock="Right" Width="106" Height="37" FontWeight="DemiBold" Background="{DynamicResource SwitchOn}" Foreground="White" BorderBrush="Transparent" Content="知道了" TabIndex="0"/>
+        <TextBlock Name="NoticeHint" Text="点击左上角的版本标记，可再次查看公告。" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,0,10,0"/>
+      </DockPanel>
+      <ScrollViewer Name="NoticeScroll" Style="{StaticResource VerticalList}" Focusable="False" MaxHeight="288">
+        <ItemsControl Name="NoticeList">
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Border BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="0,13,4,12">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" VerticalAlignment="Top" Background="{DynamicResource Tint}" CornerRadius="6" Height="24" Width="29" Margin="0,0,13,0">
+                  <TextBlock Text="{Binding Number}" FontFamily="Segoe UI" FontWeight="Bold" FontSize="13" Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Ink}" FontWeight="Bold" FontSize="15" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Body}" Foreground="{DynamicResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0" LineHeight="20"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
   </Border>
 </Grid>
 </Grid></Window>

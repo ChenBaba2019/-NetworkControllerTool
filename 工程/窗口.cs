@@ -58,6 +58,7 @@ partial class PanelApp
         WindowChrome.SetIsHitTestVisibleInChrome(Get<StackPanel>("WindowActions"),true);
         WindowChrome.SetIsHitTestVisibleInChrome(Get<Button>("Settings"),true);
         WindowChrome.SetIsHitTestVisibleInChrome(Get<Button>("Update"),true);
+        WindowChrome.SetIsHitTestVisibleInChrome(Get<Button>("OpenNotice"),true);
         window.SourceInitialized+=delegate {
             HwndSource.FromHwnd(new WindowInteropHelper(window).Handle).AddHook(FitMonitor);
         };
